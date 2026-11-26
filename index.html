@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CivicFix – Crowdsourced Civic Issue Reporting & Resolution</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- TOP NAVIGATION -->
+  <header class="navbar">
+    <div class="nav-container">
+      <div class="brand">
+        <span class="brand-icon">🏛️</span>
+        <div>
+          <h1>CivicFix</h1>
+          <p class="tagline">Crowdsourced Civic Issue Reporting</p>
+        </div>
+      </div>
+
+      <div id="navUserSection" class="nav-user hidden">
+        <span id="userBadge" class="role-badge">Citizen</span>
+        <span id="userEmailDisplay" class="user-email"></span>
+        <button id="logoutBtn" class="btn btn-outline-light btn-sm">Logout</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- DEMO MODE BANNER -->
+  <div id="demoBanner" class="demo-banner hidden">
+    <span>⚡ <strong>Demo Mode Active:</strong> Running with local browser storage. Replace <code>firebaseConfig</code> in <code>app.js</code> to connect live Firebase Auth, Firestore &amp; Storage.</span>
+  </div>
+
+  <!-- AUTHENTICATION VIEW -->
+  <main id="authView" class="container auth-wrapper">
+    <div class="card auth-card">
+      <div class="auth-header">
+        <h2>Welcome to CivicFix</h2>
+        <p>Report local infrastructure issues and track municipal resolutions in real time.</p>
+      </div>
+
+      <div class="tabs">
+        <button id="loginTab" class="tab-btn active" type="button">Login</button>
+        <button id="registerTab" class="tab-btn" type="button">Register</button>
+      </div>
+
+      <form id="authForm">
+        <div id="nameFieldGroup" class="form-group hidden">
+          <label for="fullName">Full Name</label>
+          <input type="text" id="fullName" placeholder="e.g., Aarav Sharma" />
+        </div>
+
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" required placeholder="citizen@example.com" />
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" required minlength="6" placeholder="Minimum 6 characters" />
+        </div>
+
+        <div id="roleFieldGroup" class="form-group hidden">
+          <label for="registerRole">Account Type</label>
+          <select id="registerRole">
+            <option value="citizen">Citizen (Report &amp; Track Issues)</option>
+            <option value="admin">Municipal Admin (Manage &amp; Resolve Issues)</option>
+          </select>
+        </div>
+
+        <p id="authError" class="error-msg hidden"></p>
+
+        <button type="submit" id="authSubmitBtn" class="btn btn-primary btn-block">Sign In</button>
+      </form>
+
+      <div class="demo-divider"><span>OR INSTANT DEMO ACCESS</span></div>
+      <div class="demo-actions">
+        <button type="button" id="demoCitizenBtn" class="btn btn-secondary">Demo Citizen</button>
+        <button type="button" id="demoAdminBtn" class="btn btn-secondary">Demo Admin</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- CITIZEN DASHBOARD -->
+  <section id="citizenDashboard" class="container dashboard hidden">
+    <div class="dashboard-grid">
+      <!-- Report Issue Form -->
+      <div class="card">
+        <div class="card-header">
+          <h3>📢 Report a Civic Issue</h3>
+          <p>Submit details and a photo so city crews can resolve it quickly.</p>
+        </div>
+
+        <form id="complaintForm">
+          <div class="form-group">
+            <label for="issueTitle">Issue Title *</label>
+            <input type="text" id="issueTitle" required placeholder="e.g., Deep pothole near Main Market" />
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="issueCategory">Category *</label>
+              <select id="issueCategory" required>
+                <option value="Roads">🛣️ Roads</option>
+                <option value="Garbage">🗑️ Garbage</option>
+                <option value="Water">💧 Water</option>
+                <option value="Streetlights">💡 Streetlights</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="issueLocation">Location / Landmark *</label>
+              <input type="text" id="issueLocation" required placeholder="e.g., Sector 4, 2nd Cross" />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="issueDescription">Description *</label>
+            <textarea id="issueDescription" rows="3" required placeholder="Describe the problem and any safety hazards..."></textarea>
+          </div>
+
+          <div class="form-group">
+            <label for="issuePhoto">Upload Photograph (Optional)</label>
+            <input type="file" id="issuePhoto" accept="image/*" />
+            <div id="photoPreviewBox" class="photo-preview hidden">
+              <img id="photoPreviewImg" src="" alt="Preview" />
+            </div>
+          </div>
+
+          <p id="formFeedback" class="feedback-msg hidden"></p>
+
+          <button type="submit" id="submitComplaintBtn" class="btn btn-primary btn-block">
+            Submit Complaint
+          </button>
+        </form>
+      </div>
+
+      <!-- Citizen Submitted Complaints List -->
+      <div class="card">
+        <div class="card-header flex-between">
+          <div>
+            <h3>📋 My Submitted Complaints</h3>
+            <p>Live status updates from municipal authorities.</p>
+          </div>
+          <span id="citizenCountBadge" class="count-pill">0 Reports</span>
+        </div>
+
+        <div id="citizenComplaintsList" class="complaints-list">
+          <p class="empty-state">No complaints submitted yet. Use the form to report your first issue.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ADMIN DASHBOARD -->
+  <section id="adminDashboard" class="container dashboard hidden">
+    <!-- KPI Summary Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Reports</span>
+        <strong id="kpiTotal" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card kpi-pending">
+        <span class="kpi-label">Pending</span>
+        <strong id="kpiPending" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card kpi-progress">
+        <span class="kpi-label">In Progress</span>
+        <strong id="kpiProgress" class="kpi-value">0</strong>
+      </div>
+      <div class="kpi-card kpi-resolved">
+        <span class="kpi-label">Resolved</span>
+        <strong id="kpiResolved" class="kpi-value">0</strong>
+      </div>
+    </div>
+
+    <!-- Admin Management Table Card -->
+    <div class="card">
+      <div class="card-header flex-between wrap-gap">
+        <div>
+          <h3>🛡️ Municipal Admin Control Center</h3>
+          <p>Review citizen reports and update resolution status in real time.</p>
+        </div>
+
+        <div class="filters">
+          <input type="text" id="adminSearchInput" placeholder="Search title or location..." />
+          <select id="adminCategoryFilter">
+            <option value="All">All Categories</option>
+            <option value="Roads">Roads</option>
+            <option value="Garbage">Garbage</option>
+            <option value="Water">Water</option>
+            <option value="Streetlights">Streetlights</option>
+          </select>
+          <select id="adminStatusFilter">
+            <option value="All">All Statuses</option>
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Resolved">Resolved</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Photo</th>
+              <th>Issue Details</th>
+              <th>Category</th>
+              <th>Reported By</th>
+              <th>Current Status</th>
+              <th>Update Action</th>
+            </tr>
+          </thead>
+          <tbody id="adminComplaintsTableBody">
+            <tr>
+              <td colspan="6" class="empty-state">Loading complaints...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PHOTO LIGHTBOX MODAL -->
+  <div id="photoModal" class="modal hidden" onclick="closePhotoModal()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <button class="modal-close" onclick="closePhotoModal()">✕</button>
+      <img id="modalImage" src="" alt="Full Complaint Photo" />
+      <p id="modalCaption"></p>
+    </div>
+  </div>
+
+  <!-- Firebase v10 Modular SDKs + App Logic -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
